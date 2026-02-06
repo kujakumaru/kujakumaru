@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小説執筆&キャラクター管理ツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #2c3e50;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h1 {
+            font-size: 18px;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #34495e;
+        }
+
+        .project-selector {
+            margin-bottom: 30px;
+        }
+
+        .project-selector select {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            background: #34495e;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .add-project-btn {
+            width: 100%;
+            padding: 8px;
+            margin-top: 10px;
+            background: #27ae60;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .add-project-btn:hover {
+            background: #229954;
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            margin: 5px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .nav-item:hover {
+            background: #34495e;
+        }
+
+        .nav-item.active {
+            background: #3498db;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .section-header h2 {
+            font-size: 28px;
+            color: #2c3e50;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        /* Cards */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .card h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .card p {
+            color: #7f8c8d;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .color-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-right: 5px;
+            margin-top: 5px;
+        }
+
+        /* Dashboard Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .stat-card h4 {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-size: 24px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+
+        .close-btn:hover {
+            color: #2c3e50;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        /* Plot Management */
+        .plot-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+
+        .plot-item h4 {
+            margin-bottom: 5px;
+        }
+
+        /* Relationship Graph Placeholder */
+        .relationship-canvas {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #7f8c8d;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #7f8c8d;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #3498db;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <h1>📚 執筆管理ツール</h1>
+
+            <div class="project-selector">
+                <select id="projectSelect">
+                    <option value="">作品を選択...</option>
+                </select>
+                <button class="add-project-btn" onclick="showAddProjectModal()">+ 新規作品</button>
+            </div>
+
+            <div class="nav-item active" onclick="showSection('dashboard')">📊 ダッシュボード</div>
+            <div class="nav-item" onclick="showSection('plot')">📝 プロット管理</div>
+            <div class="nav-item" onclick="showSection('chapters')">📖 章立て整理</div>
+            <div class="nav-item" onclick="showSection('themes')">🎯 テーマ・伏線</div>
+            <div class="nav-item" onclick="showSection('characters')">👥 キャラクター</div>
+            <div class="nav-item" onclick="showSection('relationships')">🔗 関係図</div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="section active">
+                <div class="section-header">
+                    <h2>ダッシュボード</h2>
+                </div>
+
+                <div id="dashboardContent" class="empty-state">
+                    <div class="empty-state-icon">📚</div>
+                    <h3>作品を選択または作成してください</h3>
+                    <p>サイドバーから作品を追加して執筆を始めましょう</p>
+                </div>
+            </div>
+
+            <!-- Plot Management Section -->
+            <div id="plot" class="section">
+                <div class="section-header">
+                    <h2>プロット管理</h2>
+                    <button class="btn" onclick="showAddPlotModal()">+ プロット追加</button>
+                </div>
+                <div id="plotList"></div>
+            </div>
+
+            <!-- Chapters Section -->
+            <div id="chapters" class="section">
+                <div class="section-header">
+                    <h2>章立て整理</h2>
+                    <button class="btn" onclick="showAddChapterModal()">+ 章追加</button>
+                </div>
+                <div id="chapterList"></div>
+            </div>
+
+            <!-- Themes Section -->
+            <div id="themes" class="section">
+                <div class="section-header">
+                    <h2>テーマ・伏線管理</h2>
+                    <button class="btn" onclick="showAddThemeModal()">+ 追加</button>
+                </div>
+                <div id="themeList"></div>
+            </div>
+
+            <!-- Characters Section -->
+            <div id="characters" class="section">
+                <div class="section-header">
+                    <h2>キャラクター管理</h2>
+                    <button class="btn" onclick="showAddCharacterModal()">+ キャラクター追加</button>
+                </div>
+                <div id="characterList" class="card-grid"></div>
+            </div>
+
+            <!-- Relationships Section -->
+            <div id="relationships" class="section">
+                <div class="section-header">
+                    <h2>関係図</h2>
+                </div>
+                <div class="relationship-canvas">
+                    <p>キャラクター間の関係を視覚化（開発中）</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="projectModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新規作品</h3>
+                <button class="close-btn" onclick="closeModal('projectModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>作品タイトル</label>
+                <input type="text" id="projectTitle" placeholder="例: 十彩獣団">
+            </div>
+            <div class="form-group">
+                <label>ジャンル</label>
+                <input type="text" id="projectGenre" placeholder="例: YA・特撮">
+            </div>
+            <div class="form-group">
+                <label>あらすじ</label>
+                <textarea id="projectSummary" placeholder="作品の概要を入力..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="addProject()">作成</button>
+                <button class="btn btn-secondary" onclick="closeModal('projectModal')">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="characterModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="characterModalTitle">新規キャラクター</h3>
+                <button class="close-btn" onclick="closeModal('characterModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>名前</label>
+                <input type="text" id="charName">
+            </div>
+            <div class="form-group">
+                <label>色・所属</label>
+                <input type="text" id="charColor" placeholder="例: レッド、青チーム">
+            </div>
+            <div class="form-group">
+                <label>年齢</label>
+                <input type="text" id="charAge">
+            </div>
+            <div class="form-group">
+                <label>外見</label>
+                <textarea id="charAppearance"></textarea>
+            </div>
+            <div class="form-group">
+                <label>性格</label>
+                <textarea id="charPersonality"></textarea>
+            </div>
+            <div class="form-group">
+                <label>背景・経歴</label>
+                <textarea id="charBackground"></textarea>
+            </div>
+            <div class="form-group">
+                <label>守護獣・特殊関係</label>
+                <textarea id="charSpecial" placeholder="例: 守護獣: フェニックス"></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="saveCharacter()">保存</button>
+                <button class="btn btn-secondary" onclick="closeModal('characterModal')">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="plotModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>プロット追加</h3>
+                <button class="close-btn" onclick="closeModal('plotModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>タイトル</label>
+                <input type="text" id="plotTitle">
+            </div>
+            <div class="form-group">
+                <label>内容</label>
+                <textarea id="plotContent"></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="savePlot()">保存</button>
+                <button class="btn btn-secondary" onclick="closeModal('plotModal')">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="chapterModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>章追加</h3>
+                <button class="close-btn" onclick="closeModal('chapterModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>章タイトル</label>
+                <input type="text" id="chapterTitle">
+            </div>
+            <div class="form-group">
+                <label>文字数目標</label>
+                <input type="number" id="chapterTarget" value="5000">
+            </div>
+            <div class="form-group">
+                <label>現在の文字数</label>
+                <input type="number" id="chapterCurrent" value="0">
+            </div>
+            <div class="form-group">
+                <label>概要</label>
+                <textarea id="chapterSummary"></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="saveChapter()">保存</button>
+                <button class="btn btn-secondary" onclick="closeModal('chapterModal')">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="themeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>テーマ・伏線追加</h3>
+                <button class="close-btn" onclick="closeModal('themeModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>種類</label>
+                <select id="themeType">
+                    <option value="theme">テーマ</option>
+                    <option value="foreshadowing">伏線</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>タイトル</label>
+                <input type="text" id="themeTitle">
+            </div>
+            <div class="form-group">
+                <label>内容</label>
+                <textarea id="themeContent"></textarea>
+            </div>
+            <div class="form-group">
+                <label>配置章</label>
+                <input type="text" id="themePlacement" placeholder="例: 第3章">
+            </div>
+            <div class="form-group">
+                <label>回収章（伏線の場合）</label>
+                <input type="text" id="themeResolution" placeholder="例: 第10章">
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="saveTheme()">保存</button>
+                <button class="btn btn-secondary" onclick="closeModal('themeModal')">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Structure
+        let data = {
+            projects: [],
+            currentProject: null
+        };
+
+        // Load data from localStorage
+        function loadData() {
+            const saved = localStorage.getItem('novelWritingTool');
+            if (saved) {
+                data = JSON.parse(saved);
+                updateProjectSelect();
+                if (data.currentProject) {
+                    document.getElementById('projectSelect').value = data.currentProject;
+                    loadProject(data.currentProject);
+                }
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('novelWritingTool', JSON.stringify(data));
+        }
+
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Modal Management
+        function showAddProjectModal() {
+            document.getElementById('projectModal').classList.add('active');
+        }
+
+        function showAddCharacterModal() {
+            if (!data.currentProject) {
+                alert('先に作品を選択してください');
+                return;
+            }
+            document.getElementById('characterModalTitle').textContent = '新規キャラクター';
+            clearCharacterForm();
+            document.getElementById('characterModal').classList.add('active');
+        }
+
+        function showAddPlotModal() {
+            if (!data.currentProject) {
+                alert('先に作品を選択してください');
+                return;
+            }
+            document.getElementById('plotModal').classList.add('active');
+        }
+
+        function showAddChapterModal() {
+            if (!data.currentProject) {
+                alert('先に作品を選択してください');
+                return;
+            }
+            document.getElementById('chapterModal').classList.add('active');
+        }
+
+        function showAddThemeModal() {
+            if (!data.currentProject) {
+                alert('先に作品を選択してください');
+                return;
+            }
+            document.getElementById('themeModal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Project Management
+        function addProject() {
+            const title = document.getElementById('projectTitle').value;
+            const genre = document.getElementById('projectGenre').value;
+            const summary = document.getElementById('projectSummary').value;
+
+            if (!title) {
+                alert('タイトルを入力してください');
+                return;
+            }
+
+            const project = {
+                id: Date.now().toString(),
+                title,
+                genre,
+                summary,
+                characters: [],
+                plots: [],
+                chapters: [],
+                themes: [],
+                createdAt: new Date().toISOString()
+            };
+
+            data.projects.push(project);
+            data.currentProject = project.id;
+            saveData();
+            updateProjectSelect();
+            loadProject(project.id);
+            closeModal('projectModal');
+
+            // Clear form
+            document.getElementById('projectTitle').value = '';
+            document.getElementById('projectGenre').value = '';
+            document.getElementById('projectSummary').value = '';
+        }
+
+        function updateProjectSelect() {
+            const select = document.getElementById('projectSelect');
+            select.innerHTML = '<option value="">作品を選択...</option>';
+            data.projects.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p.id;
+                option.textContent = p.title;
+                select.appendChild(option);
+            });
+        }
+
+        function loadProject(projectId) {
+            data.currentProject = projectId;
+            const project = data.projects.find(p => p.id === projectId);
+            if (!project) return;
+
+            document.getElementById('projectSelect').value = projectId;
+            renderDashboard(project);
+            renderCharacters(project);
+            renderPlots(project);
+            renderChapters(project);
+            renderThemes(project);
+            saveData();
+        }
+
+        document.getElementById('projectSelect').addEventListener('change', (e) => {
+            if (e.target.value) {
+                loadProject(e.target.value);
+            }
+        });
+
+        // Dashboard
+        function renderDashboard(project) {
+            const totalChars = project.chapters.reduce((sum, ch) => sum + (ch.current || 0), 0);
+            const totalTarget = project.chapters.reduce((sum, ch) => sum + (ch.target || 0), 0);
+            const progress = totalTarget > 0 ? Math.round((totalChars / totalTarget) * 100) : 0;
+
+            document.getElementById('dashboardContent').innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h4>総文字数</h4>
+                        <div class="value">${totalChars.toLocaleString()}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h4>章数</h4>
+                        <div class="value">${project.chapters.length}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h4>キャラクター</h4>
+                        <div class="value">${project.characters.length}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h4>完成率</h4>
+                        <div class="value">${progress}%</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>${project.title}</h3>
+                    <p><strong>ジャンル:</strong> ${project.genre || '未設定'}</p>
+                    <p style="margin-top: 10px;">${project.summary || 'あらすじ未設定'}</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${progress}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Character Management
+        function clearCharacterForm() {
+            document.getElementById('charName').value = '';
+            document.getElementById('charColor').value = '';
+            document.getElementById('charAge').value = '';
+            document.getElementById('charAppearance').value = '';
+            document.getElementById('charPersonality').value = '';
+            document.getElementById('charBackground').value = '';
+            document.getElementById('charSpecial').value = '';
+        }
+
+        function saveCharacter() {
+            const project = data.projects.find(p => p.id === data.currentProject);
+            if (!project) return;
+
+            const character = {
+                id: Date.now().toString(),
+                name: document.getElementById('charName').value,
+                color: document.getElementById('charColor').value,
+                age: document.getElementById('charAge').value,
+                appearance: document.getElementById('charAppearance').value,
+                personality: document.getElementById('charPersonality').value,
+                background: document.getElementById('charBackground').value,
+                special: document.getElementById('charSpecial').value
+            };
+
+            if (!character.name) {
+                alert('名前を入力してください');
+                return;
+            }
+
+            project.characters.push(character);
+            saveData();
+            renderCharacters(project);
+            closeModal('characterModal');
+            clearCharacterForm();
+        }
+
+        function renderCharacters(project) {
+            const container = document.getElementById('characterList');
+            if (project.characters.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">👥</div><p>キャラクターを追加してください</p></div>';
+                return;
+            }
+
+            container.innerHTML = project.characters.map(char => `
+                <div class="card">
+                    <h3>${char.name}</h3>
+                    ${char.color ? `<span class="color-badge" style="background: #3498db; color: white;">${char.color}</span>` : ''}
+                    ${char.age ? `<p><strong>年齢:</strong> ${char.age}</p>` : ''}
+                    ${char.personality ? `<p><strong>性格:</strong> ${char.personality.substring(0, 100)}${char.personality.length > 100 ? '...' : ''}</p>` : ''}
+                    ${char.special ? `<p><strong>特殊関係:</strong> ${char.special}</p>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Plot Management
+        function savePlot() {
+            const project = data.projects.find(p => p.id === data.currentProject);
+            if (!project) return;
+
+            const plot = {
+                id: Date.now().toString(),
+                title: document.getElementById('plotTitle').value,
+                content: document.getElementById('plotContent').value
+            };
+
+            if (!plot.title) {
+                alert('タイトルを入力してください');
+                return;
+            }
+
+            project.plots.push(plot);
+            saveData();
+            renderPlots(project);
+            closeModal('plotModal');
+
+            document.getElementById('plotTitle').value = '';
+            document.getElementById('plotContent').value = '';
+        }
+
+        function renderPlots(project) {
+            const container = document.getElementById('plotList');
+            if (project.plots.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📝</div><p>プロットを追加してください</p></div>';
+                return;
+            }
+
+            container.innerHTML = project.plots.map(plot => `
+                <div class="plot-item">
+                    <h4>${plot.title}</h4>
+                    <p>${plot.content}</p>
+                </div>
+            `).join('');
+        }
+
+        // Chapter Management
+        function saveChapter() {
+            const project = data.projects.find(p => p.id === data.currentProject);
+            if (!project) return;
+
+            const chapter = {
+                id: Date.now().toString(),
+                title: document.getElementById('chapterTitle').value,
+                target: parseInt(document.getElementById('chapterTarget').value) || 0,
+                current: parseInt(document.getElementById('chapterCurrent').value) || 0,
+                summary: document.getElementById('chapterSummary').value
+            };
+
+            if (!chapter.title) {
+                alert('タイトルを入力してください');
+                return;
+            }
+
+            project.chapters.push(chapter);
+            saveData();
+            renderChapters(project);
+            renderDashboard(project);
+            closeModal('chapterModal');
+
+            document.getElementById('chapterTitle').value = '';
+            document.getElementById('chapterTarget').value = '5000';
+            document.getElementById('chapterCurrent').value = '0';
+            document.getElementById('chapterSummary').value = '';
+        }
+
+        function renderChapters(project) {
+            const container = document.getElementById('chapterList');
+            if (project.chapters.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📖</div><p>章を追加してください</p></div>';
+                return;
+            }
+
+            container.innerHTML = project.chapters.map((chapter, index) => {
+                const progress = chapter.target > 0 ? Math.round((chapter.current / chapter.target) * 100) : 0;
+                return `
+                    <div class="plot-item">
+                        <h4>第${index + 1}章: ${chapter.title}</h4>
+                        <p>${chapter.summary || '概要なし'}</p>
+                        <p style="margin-top: 10px;"><strong>進捗:</strong> ${chapter.current.toLocaleString()}
+/ ${chapter.target.toLocaleString()} 文字 (${progress}%)</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${progress}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Theme Management
+        function saveTheme() {
+            const project = data.projects.find(p => p.id === data.currentProject);
+            if (!project) return;
+
+            const theme = {
+                id: Date.now().toString(),
+                type: document.getElementById('themeType').value,
+                title: document.getElementById('themeTitle').value,
+                content: document.getElementById('themeContent').value,
+                placement: document.getElementById('themePlacement').value,
+                resolution: document.getElementById('themeResolution').value
+            };
+
+            if (!theme.title) {
+                alert('タイトルを入力してください');
+                return;
+            }
+
+            project.themes.push(theme);
+            saveData();
+            renderThemes(project);
+            closeModal('themeModal');
+
+            document.getElementById('themeTitle').value = '';
+            document.getElementById('themeContent').value = '';
+            document.getElementById('themePlacement').value = '';
+            document.getElementById('themeResolution').value = '';
+        }
+
+        function renderThemes(project) {
+            const container = document.getElementById('themeList');
+            if (project.themes.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🎯</div><p>テーマ・伏線を追加してください</p></div>';
+                return;
+            }
+
+            container.innerHTML = project.themes.map(theme => `
+                <div class="plot-item" style="border-left-color: ${theme.type === 'theme' ? '#9b59b6' : '#e67e22'}">
+                    <h4>${theme.type === 'theme' ? '📌' : '🔗'} ${theme.title}</h4>
+                    <p>${theme.content}</p>
+                    ${theme.placement ? `<p style="margin-top: 5px;"><strong>配置:</strong> ${theme.placement}</p>` : ''}
+                    ${theme.resolution ? `<p><strong>回収:</strong> ${theme.resolution}</p>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Initialize
+        loadData();
+    </script>
+</body>
+</html>
